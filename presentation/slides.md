@@ -20,14 +20,7 @@ CSCI 591 · December 8, 2026
 # Goal
 
 <!--
-4 min · Presenter: TBD
 
-Topics from the outline:
-- G2FUZZ: an LLM writes Python generators whose files become AFL++'s seeds
-- When AFL++ stalls, G2FUZZ mutates one generator, chosen uniformly at random
-- The gap: generator selection is unexplored; some generators matter more than others
-- Our question: does a thoughtful choice (a multi-armed bandit) reach coverage faster?
-- Hook: 1,350 campaigns of 24 h, and no difference
 -->
 
 ---
@@ -109,35 +102,71 @@ $$
 
 
 ---
+layout: two-cols
+---
 
 # Setup
 
-<!--
-4 min · Presenter: TBD
+**Where it runs**
 
-Topics from the outline:
-- Tempest (MSU HPC) and Slurm: one job per campaign (2 CPUs, 8 GB)
-- Open-weight models served locally with vLLM on H100s, so no API costs
-- 8 driver models: gpt-oss-20b, Qwen3.8-27B, Llama-3.1-8B, DeepSeek-Coder-V2-Lite, Gemma-4-31B, Phi-4, Mistral-Small-3.1, Seed-Coder-8B
-- 15 targets from the G2FUZZ paper, at the oldest available versions
-- AFL++ (cmplog) alone as the no-LLM baseline
-- Metrics: mean edges per cell, unique crashes over all runs
+- **Tempest** (MSU HPC): per campaign, 2 CPUs, 8 GB, 24 h
+- **Local LLMs:** open-weight models served with vLLM on H100s (no API costs)
+- **Reference:** AFL++ (cmplog) alone, with no LLM, the yardstick for coverage gain
+
+**What we measure**
+
+- Average edges covered per target
+- Unique crashes over all 5 runs
+
+::right::
+
+<div class="pl-6 pt-16">
+
+**8 driver models**
+
+gpt-oss-20b · Qwen3.8-27B · Llama-3.1-8B · DeepSeek-Coder-V2-Lite · Gemma-4-31B · Phi-4 · Mistral-Small-3.1 · Seed-Coder-8B
+
+**15 targets from the G2FUZZ paper**
+
+- **UNIFUZZ:** jhead, imginfo, gdk-pixbuf-pixdata, mp3gain, mp42aac, pdftotext, tiffsplit
+- **FuzzBench:** bloaty, freetype2, lcms, libpcap, vorbis, woff2
+- **MAGMA:** libpng, sndfile
+
+</div>
+
+<!--
+Benchmark suits: 
+- UNIFuzz academic benchmark suits
+- FuzzBench these libraries come with few starting seeds
+- MAGMA tells you whether the fuzzer found actual known bugs.
 -->
 
 ---
 
 # Studies / process
 
-<!--
-4 min · Presenter: TBD
+| Study | What it tests                          | Campaigns              |
+| :---: | -------------------------------------- | ---------------------- |
+| A - 01 | Replicate the G2FUZZ paper             | 200 × 6 h, 50 × 24 h   |
+| B - 05 | **Random** scheduler (G2FUZZ default): our baseline | 675 × 24 h |
+| C - 04 | **UCB** scheduler                      | 675 × 24 h             |
 
-Topics from the outline:
-- Replication first: our setup agrees with the direction of the paper's Table 1 (32 of 40 cells)
-- Baseline (random selection) vs. experiment (UCB): identical except the scheduler
-- 24 h per campaign, 5 campaigns per target–model pair
-- AFL++ alone runs in both studies, so its change is run-to-run noise
-- Failures: two upstream afl-fuzz crash bugs (G2F-1, G2F-3); a failed campaign is rerun once, and excluded after a second failure
-- Campaigns whose generators made no seeds are kept as a result
+<v-clicks>
+
+- **Replication first:** our results agree with the direction of the paper's Table 1 in 32 of 40 cells
+- **One switch:** B and C are identical except the scheduler: 9 arms (8 models + AFL++) × 15 targets × 5 runs
+- **A noise ruler:** AFL++ alone runs in both studies, so its change between them is run-to-run noise
+- **Failures:** Segfaults and Heap corruption. A failed campaign is rerun once and excluded after a second failure.
+- **Per study:** 649 full 24 h runs, 18 with no seeds (kept as a result), 8 excluded
+
+</v-clicks>
+
+<!--
+Why segfaults occur: G2Fuzz added code (not our code) skips AFL++ check on rejecting a queue with seeds over 1MB so generators that write large seeds crash AFL
+
+Why heap corruption: mabey similar to the segfault reason but idk
+
+- 1,350 campaigns in the comparison, 32,400 campaign-hours.
 -->
 
 ---
@@ -145,14 +174,7 @@ Topics from the outline:
 # Results
 
 <!--
-5 min · Presenter: TBD
 
-Topics from the outline:
-- Figure 1: coverage gain over AFL++ per model, UCB vs. random, with no clear distinction
-- Bugs: per model, UCB and random split the wins, and no difference is statistically significant
-- Big per-target swings are noise: runs land on two coverage levels (imginfo, lcms)
-- LLM calls and failures: no reduction with UCB (our intuition was wrong)
-- Side result, a model benchmark: gpt-oss-20b clearly outperforms; the rest are roughly even
 -->
 
 ---
@@ -160,12 +182,5 @@ Topics from the outline:
 # Why it tied, and takeaways
 
 <!--
-3 min · Presenter: TBD
-
-Topics from the outline:
-- Initial seeds give most of the coverage; G2FUZZ's lead appears immediately
-- Fuzzing plateaus at about 15 minutes; the scheduler only acts after that
-- Few decisions: about 18 per 24 h campaign, among about 50 generators
-- UCB doesn't hurt, but adds overhead, so we don't recommend it
-- Future work: a scheduler for long campaigns past the plateau; measuring coverage beyond the initial pool; repository refactoring for reuse
+-
 -->
