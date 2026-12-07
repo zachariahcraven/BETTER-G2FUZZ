@@ -32,20 +32,81 @@ Topics from the outline:
 
 ---
 
-# The UCB scheduler
+# Exploit or explore?
+
+Three slot machines, 12 pulls so far. Which one do you pull next?
+
+| Machine | Pulls | Average payout |
+| :-----: | :---: | :------------: |
+| A       | 10    | 60¢            |
+| B       | 2     | 40¢            |
+| C       | 0     | ?              |
+
+<v-clicks>
+
+- **Exploit:** pull A, the best you know of
+- **Explore:** pull B or C, because two pulls (or none) tell you almost nothing
+- Each pull you spend learning is a pull you don't spend winning
+
+</v-clicks>
 
 <!--
-5 min · Presenter: TBD
-
-Topics from the outline:
-- Bandit framing: arm = generator, pull = mutating it
-- The arm pool changes during the run (new children, invalid children)
-- Utility: Δp(g), the unique paths from seeds g produced, traced through AFL++'s seed names, log-normalized to 0–1
-- Exploitation term Q(g): own utility plus children's, averaged over 1 + |C(g)|
-- Exploration term: c · √(ln N / (1 + |C(g)|)), with c = 1
-- Invalid child generators count against the parent (penalty for fragile generators)
-- Worked example from one campaign: which generators UCB picked and why
+~8 min total for the UCB section · Presenter: Wyatt
 -->
+
+---
+
+# G2FUZZ Relation
+
+When AFL++ stalls, G2FUZZ must pick one generator to mutate.
+
+| Slot machines        | G2FUZZ                                   |
+| -------------------- | ---------------------------------------- |
+| Machine (arm)        | Generator $g$                            |
+| Pull                 | Mutate $g$ with the LLM                  |
+| Payout               | New paths found from the seeds $g$ wrote |
+| Total pulls $N$      | Mutations so far in the campaign         |
+
+<v-click>
+
+Two differences from the casino:
+
+- The pool of arms grows: each mutation adds a child generator
+- Some children are invalid (they crash or write no files)
+
+</v-click>
+
+
+---
+
+# The UCB score
+
+Pick the generator with the highest score:
+
+<div class="text-2xl py-8">
+
+$$
+\text{UCB}(g)=\frac{U_{seed}(g)+\sum_{c\in C(g)}U_{seed}(c)}{1+|C(g)|}+c_{explore}\cdot\sqrt{\frac{\ln(N)}{1+|C(g)|}}
+$$
+
+</div>
+
+<v-click>
+
+<div class="text-2xl py-8">
+
+$$
+U_{seed}(x) = \begin{cases} 0 & \text{if } \Delta p_{max}=0 \text{ or } \Delta p(x)=0 \\ \frac{\ln(1+\Delta p(x))}{\ln(1+\Delta p_{max})} & \text{otherwise} \end{cases}
+$$
+
+</div>
+
+</v-click>
+
+<!--
+- Payout: Δp(g), the unique paths found from seeds g produced. We trace them through AFL++'s seed names, then log-normalize to 0–1.
+-->
+
 
 ---
 
