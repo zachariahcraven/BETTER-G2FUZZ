@@ -17,10 +17,64 @@ CSCI 591 · December 8, 2026
 
 ---
 
-# Goal
+# Can generator history improve G2Fuzz?
+
+At a stall, which generator should the LLM rewrite?
+
+| Original G2Fuzz | Our extension |
+| --- | --- |
+| Random parent selection | Selection guided by feedback |
+| Choose uniformly from eligible generators | Use previous discoveries to inform the choice |
+
+**Goal:** Improve coverage and crash discovery within the same configured fuzzing budget.
 
 <!--
+Presenter: Niklas
 
+Build on Zach's earlier presentation
+
+G2Fuzz introduces another level of mutation: the LLM modifies programs that generate test inputs.
+When it requests a rewrite, it must select a parent generator.
+The original implementation chooses randomly from the eligible candidates.
+
+Our research question is whether previous discoveries contain useful information for making that choice.
+A generator's inputs may have descendants that keep contributing useful retained inputs,
+but that does not guarantee that rewriting that generator will be the best next action.
+
+The goal is to test whether using that history improves the complete fuzzing run.
+-->
+
+---
+
+# Our hypothesis and scope
+
+Using generator history may improve coverage and crash discovery.
+
+```mermaid
+flowchart LR
+  A[Progress stalls] --> B[Select parent generator]
+  B --> C[LLM rewrites generator]
+  C --> D[New seed files]
+  style B fill:#2563eb,color:#fff,stroke:#2563eb
+```
+
+**Our change:** UCB selects the parent generator during an in-run mutation step.
+
+- AFL++ keeps its existing input mutation process
+- Generator mutation strategy remains random
+
+<!--
+Presenter: Niklas
+
+Right here is where our scheduler chooses which generator the LLM should rewrite.
+The rewritten generator produces new seed files, which AFL++ then mutates and tests against the target program.
+
+The parent generator is the program being rewritten.
+The mutation strategy determines the kind of rewrite requested.
+Our UCB policy controls the parent choice, while strategy selection remains random.
+
+
+Handoff: "That leaves the question of how to turn generator history into a selection policy. Wyatt will explain our UCB scheduler."
 -->
 
 ---
