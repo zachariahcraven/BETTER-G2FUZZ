@@ -17,6 +17,23 @@ CSCI 591 · December 8, 2026
 
 ---
 
+# G2Fuzz review
+
+```mermaid
+flowchart LR
+  A[LLM writes generator code] --> B[Python generators]
+  B --> C[Seed files]
+  C --> D[AFL++ mutates inputs and tests the target]
+  D -->|Progress stalls| E[Choose a parent generator]
+  E -->|LLM rewrites it| B
+```
+
+- **LLM:** creates and modifies generator programs
+- **AFL++:** mutates input files and runs the target
+- **Original selection:** choose the parent generator randomly
+
+---
+
 # Can generator history improve G2Fuzz?
 
 At a stall, which generator should the LLM rewrite?
