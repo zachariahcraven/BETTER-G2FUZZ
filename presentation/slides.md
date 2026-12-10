@@ -32,19 +32,6 @@ flowchart LR
 - **AFL++:** mutates input files and runs the target
 - **Original selection:** choose the parent generator randomly
 
----
-
-# Can generator history improve G2Fuzz?
-
-At a stall, which generator should the LLM rewrite?
-
-| Original G2Fuzz | Our extension |
-| --- | --- |
-| Random parent selection | Selection guided by feedback |
-| Choose uniformly from eligible generators | Use previous discoveries to inform the choice |
-
-**Goal:** Improve coverage and crash discovery within the same configured fuzzing budget.
-
 <!--
 Presenter: Niklas
 
@@ -60,6 +47,19 @@ but that does not guarantee that rewriting that generator will be the best next 
 
 The goal is to test whether using that history improves the complete fuzzing run.
 -->
+
+---
+
+# Can generator history improve G2Fuzz?
+
+At a stall, which generator should the LLM rewrite?
+
+| Original G2Fuzz | Our extension |
+| --- | --- |
+| Random parent selection | Selection guided by feedback |
+| Choose uniformly from eligible generators | Use previous discoveries to inform the choice |
+
+**Goal:** Improve coverage and crash discovery within the same configured fuzzing budget.
 
 ---
 
