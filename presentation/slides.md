@@ -246,14 +246,136 @@ Why heap corruption: mabey similar to the segfault reason but idk
 
 # Results
 
-<!--
+UCB and random selection tied.
 
+<ResultsChart />
+
+<!--
+~5 min total for the results section · Presenter: Owen
+
+~1.5 min
+
+How to read it: each row is a model. Orange diamond is random selection, blue circle is UCB.
+Left is coverage gain over AFL++ alone, averaged (geometric mean) over the 15 targets. Right is unique bugs summed over the targets.
+If UCB worked, the blue circles would sit to the right of the orange diamonds in every row. They don't.
+
+- Coverage: UCB is ahead for 6 of 8 models, but behind for our best model, gpt-oss-20b
+- Bugs: 4 models each
+- For 6 of 8 models, one scheduler wins coverage and the other wins bugs
+- Bottom row: AFL++ never uses a generator, and it still moved by 10 bugs between the studies. That is the noise ruler.
+
+Every model beats AFL++ on average coverage with either scheduler, so G2Fuzz itself still helps.
+
+If asked about gpt-oss-20b's drop (10.5% to 7.4%): most of it comes from one target, lcms. Runs there either get stuck at roughly 650 to 800 edges or reach about 1,500.
+With AFL++ alone, 2 of 5 runs got stuck in the random study and none in the UCB study, which shifts the reference.
 -->
 
 ---
 
-# Why it tied, and takeaways
+# Is any difference real?
+
+| Average over the 8 models   | Random | UCB  |
+| --------------------------- | :----: | :--: |
+| Coverage gain over AFL++    | 4.3%   | 4.9% |
+| Unique bugs                 | 95     | 93   |
+| LLM calls per campaign      | 177    | 176  |
+| Failed calls per campaign   | 1.5    | 1.5  |
+
+<v-clicks>
+
+- **Coverage:** 6 of 120 model–target pairs differ at p < 0.05, and chance alone predicts 6
+- **Bugs:** a gap of 2, when AFL++ alone moved by 10
+- **LLM cost:** we expected smarter picks to need fewer calls, but nothing changed
+
+</v-clicks>
 
 <!--
--
+~1 min
+
+Same data, averaged over the 8 models.
+
+The test is a Mann-Whitney U test on edges for each model and target, 5 runs against 5 runs.
+8 models × 15 targets = 120 tests. At a 5% threshold, about 6 come out "significant" even if the schedulers are identical. We got exactly 6.
+
+We also expected a better scheduler to waste less LLM time. The number of calls and the number of failures are both the same.
+
+So there is no evidence that UCB helps, and no evidence that it hurts.
+-->
+
+---
+layout: two-cols
+---
+
+# Why it tied, and takeaways
+
+**Why it tied**
+
+<v-clicks>
+
+- **Coverage comes early:** in our replication, about 80% of the final coverage is reached in the first 15 minutes
+- **The scheduler acts late:** it only picks after AFL++ stalls
+- **Too few pulls:** about 18 picks per 24 h campaign, among about 50 generators
+
+</v-clicks>
+
+::right::
+
+<div class="pl-6 pt-16">
+
+**Takeaways**
+
+<v-clicks>
+
+- Our hypothesis did not hold: generator history did not improve G2FUZZ
+- UCB does no harm, but it adds complexity for no gain, so we don't recommend it
+- **Model benchmark:** gpt-oss-20b ranked first in coverage and bugs with both schedulers
+
+</v-clicks>
+
+</div>
+
+<!--
+~1.5 min
+
+Why it tied:
+- The initial generators are diverse, and their seeds open up most of the code right away. What is left for the scheduler is a small slice at the end.
+- 80% is the median over the G2Fuzz campaigns in study A, where we replayed coverage over time. It holds for both the 6 h and the 24 h runs.
+- Back to Wyatt's slot machines: this is like 50 machines and 18 pulls. You can't try each machine once, so UCB has little history to learn from.
+
+Takeaways:
+- This is a negative result, but a well-tested one: 1,350 campaigns of 24 h.
+- The overhead of UCB is negligible. It is just extra code that doesn't pay for itself.
+- The original paper mainly used GPT models through an API. We add a benchmark of 8 open-weight models that run locally. The other seven are roughly even.
+-->
+
+---
+
+# Where could a scheduler still matter?
+
+<v-clicks>
+
+- **Longer campaigns:** run past 24 h, where a small coverage gain could still reach a new bug
+- **Measure after the initial seeds:** compare only the coverage found once mutation starts
+- **Test the mutation step itself:** does G2FUZZ need to rewrite generators during fuzzing at all?
+
+</v-clicks>
+
+<div v-click class="pt-8 text-xl">
+
+**In short:** G2FUZZ's strength is its first set of generators, not which one it rewrites later.
+
+</div>
+
+<!--
+~1 min
+
+Our result covers 24 h campaigns. It doesn't prove that a scheduler can never help.
+
+- After the plateau, total coverage barely moves, so unique bugs are the better thing to measure.
+- Removing the initial seeds from the comparison would isolate the part that the scheduler controls.
+- If random and informed choices do equally well, the next question is whether the mutation step matters at all. We didn't test that.
+
+The last line is our interpretation of the results, not something we tested directly.
+
+Close: "Thank you. We're happy to take questions."
 -->
