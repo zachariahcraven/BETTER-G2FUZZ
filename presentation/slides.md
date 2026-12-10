@@ -40,6 +40,8 @@ Build on Zach's earlier presentation
 G2Fuzz introduces another level of mutation: the LLM modifies programs that generate test inputs.
 When it requests a rewrite, it must select a parent generator.
 The original implementation chooses randomly from the eligible candidates.
+
+writes generator code
 -->
 
 ---
