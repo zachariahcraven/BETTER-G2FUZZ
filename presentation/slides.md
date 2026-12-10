@@ -40,12 +40,6 @@ Build on Zach's earlier presentation
 G2Fuzz introduces another level of mutation: the LLM modifies programs that generate test inputs.
 When it requests a rewrite, it must select a parent generator.
 The original implementation chooses randomly from the eligible candidates.
-
-Our research question is whether previous discoveries contain useful information for making that choice.
-A generator's inputs may have descendants that keep contributing useful retained inputs,
-but that does not guarantee that rewriting that generator will be the best next action.
-
-The goal is to test whether using that history improves the complete fuzzing run.
 -->
 
 ---
@@ -60,6 +54,14 @@ At a stall, which generator should the LLM rewrite?
 | Choose uniformly from eligible generators | Use previous discoveries to inform the choice |
 
 **Goal:** Improve coverage and crash discovery within the same configured fuzzing budget.
+
+<!--
+Our research question is whether previous discoveries contain useful information for making that choice.
+A generator's inputs may have descendants that keep contributing useful retained inputs,
+but that does not guarantee that rewriting that generator will be the best next action.
+
+The goal is to test whether using that history improves the complete fuzzing run.
+-->
 
 ---
 
